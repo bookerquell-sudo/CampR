@@ -308,10 +308,10 @@ export const STATE_LAND_RULES: LocalRule[] = [
   },
   {
     id: "va-state-forest",
-    name: "Virginia state forest",
-    state: "VA",
+    name: "State forest",
+    state: "VA and NC",
     level: "red",
-    summary: "No camping without a Conditional Activity Permit. Closed to the public after dark for most uses.",
+    summary: "Virginia: no camping without a Conditional Activity Permit, and closed to the public after dark for most uses. NC state forests not checked yet, so kept red.",
     maxFromRoadM: null,
     stayLimit: "Set by permit.",
     rules: [],

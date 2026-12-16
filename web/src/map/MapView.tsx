@@ -543,8 +543,10 @@ function handleClick(
     ? map.queryRenderedFeatures(at, { layers: [LYR.ownershipFill] })
     : [];
   const ownershipLoaded = zoom >= 8 && (live?.features("ownership").length ?? 0) > 0;
-  const manager = (ownFeats[0]?.properties?.manager as Manager | undefined) ?? null;
-  const unitName = (ownFeats[0]?.properties?.unit as string | undefined) ?? null;
+  // Prefer a known manager over the SMA's "Undetermined"/private fill where layers overlap.
+  const own = ownFeats.find((f) => !["OTHER", "PRIVATE"].includes(f.properties?.manager)) ?? ownFeats[0];
+  const manager = (own?.properties?.manager as Manager | undefined) ?? null;
+  const unitName = (own?.properties?.unit as string | undefined) ?? null;
 
   // nearest MVUM route within a box around the tap — query the wide hit layers
   // so even thin roads are easy to select
