@@ -100,3 +100,4 @@ regions:
   pnw: [WA, OR, ID]
   pacific: [CA, NV]
   mountain-west: [CO, UT, AZ, NM, WY, MT]
+  va-nc: [VA, NC]

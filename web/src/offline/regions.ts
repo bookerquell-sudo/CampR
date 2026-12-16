@@ -16,6 +16,14 @@ export interface Region {
 
 export const REGIONS: Region[] = [
   {
+    id: "va-nc",
+    name: "Virginia & North Carolina",
+    states: "VA · NC",
+    bounds: [-84.4, 33.8, -75.2, 39.5],
+    pmtilesUrl: "/tiles/va-nc.pmtiles",
+    approxMB: 150, // estimate until the pipeline has built it
+  },
+  {
     id: "pnw",
     name: "Pacific Northwest",
     states: "WA · OR · ID",

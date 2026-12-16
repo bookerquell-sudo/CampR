@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PROCESSED = ROOT / "processed"
 RAW = ROOT / "raw"
 
-# Rough WGS84 bounding boxes for the western states the app targets.
+# Rough WGS84 bounding boxes for the states the app targets.
 STATE_BBOX: dict[str, tuple[float, float, float, float]] = {
     "WA": (-124.85, 45.5, -116.9, 49.05),
     "OR": (-124.6, 41.9, -116.4, 46.3),
@@ -25,12 +25,16 @@ STATE_BBOX: dict[str, tuple[float, float, float, float]] = {
     "UT": (-114.06, 36.99, -109.04, 42.01),
     "AZ": (-114.82, 31.33, -109.04, 37.01),
     "NM": (-109.06, 31.33, -103.0, 37.01),
+    # CampR: Virginia and North Carolina
+    "VA": (-83.68, 36.54, -75.24, 39.47),
+    "NC": (-84.33, 33.84, -75.46, 36.59),
 }
 
 REGIONS: dict[str, list[str]] = {
     "pnw": ["WA", "OR", "ID"],
     "pacific": ["CA", "NV"],
     "mountain-west": ["CO", "UT", "AZ", "NM", "WY", "MT"],
+    "va-nc": ["VA", "NC"],
 }
 
 

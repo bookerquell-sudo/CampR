@@ -1,3 +1,19 @@
+# CampR
+
+An open-source camping finder for **Virginia and North Carolina**, focused on free dispersed camping on public land. It runs in the browser (add it to your iPhone or iPad home screen); there is no App Store app.
+
+CampR starts from [Boondock](https://github.com/tdub29/boondock) by Trevor White (MIT license, kept in `LICENSE`). The text below is Boondock's original README and still describes the western regions; CampR adds a `va-nc` region and will replace the generic camping rules with VA/NC rules by ranger district.
+
+```bash
+cd data
+uv run python scripts/fetch_ownership.py --region va-nc
+uv run python scripts/fetch_mvum.py      --region va-nc
+uv run python scripts/build_corridors.py --region va-nc
+pwsh scripts/build_tiles.ps1 -Region va-nc   # writes web/public/tiles/va-nc.pmtiles
+```
+
+---
+
 # Boondock
 
 An open source, offline-first map for off-road navigation and **finding where dispersed (free) camping is legal** on U.S. public land. Built entirely on free, public-domain federal geodata, with no subscription and no account.

@@ -91,8 +91,8 @@ export function MapView(props: Props) {
     const map = new maplibregl.Map({
       container: containerRef.current,
       style: baseStyle(props.basemap),
-      center: [-121.55, 43.9], // Deschutes NF, Oregon Cascades — dispersed-camping country
-      zoom: 10.5,
+      center: [-79.35, 38.55], // George Washington NF, Virginia — CampR's home region
+      zoom: 9.5,
       pitch: props.terrain3D ? 72 : 0,
       maxPitch: 85, // setMaxPitch() validates <= 85; we push past it on the transform below
       attributionControl: { compact: true },

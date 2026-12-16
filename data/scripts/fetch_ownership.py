@@ -29,7 +29,7 @@ def fetch_state(state: str) -> None:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--state", help="Two-letter state, e.g. OR")
-    ap.add_argument("--region", choices=list(REGIONS), help="Named region (pnw, pacific, mountain-west)")
+    ap.add_argument("--region", choices=list(REGIONS), help="Named region (pnw, pacific, mountain-west, va-nc)")
     args = ap.parse_args()
 
     states = [args.state] if args.state else REGIONS[args.region] if args.region else []

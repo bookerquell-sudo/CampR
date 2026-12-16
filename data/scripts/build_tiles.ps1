@@ -17,7 +17,7 @@
   GDAL fallback (no Docker): ogr2ogr -f MBTiles out.mbtiles in.geojson; then `pmtiles convert`.
 #>
 param(
-  [ValidateSet("pnw", "pacific", "mountain-west")]
+  [ValidateSet("pnw", "pacific", "mountain-west", "va-nc")]
   [string]$Region = "pnw",
   [int]$MaxZoom = 14,
   [int]$MinZoom = 5
