@@ -43,6 +43,11 @@ export function VerdictCard({ verdict: v, origin, onClose, onSaveWaypoint, onSho
   const meta = LEVEL_META[v.level];
   const drive = origin ? driveEstimate(origin, v.lngLat) : null;
   const directionsUrl = `https://www.google.com/maps/dir/?api=1&destination=${v.lngLat.lat},${v.lngLat.lng}&travelmode=driving`;
+  // CampR: look at the spot before driving out. Plain Google Maps URLs, no API key.
+  // Street View opens the nearest panorama (often none on forest roads); the
+  // satellite link is Google's imagery, a second opinion on clearings next to the map's own.
+  const streetViewUrl = `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${v.lngLat.lat},${v.lngLat.lng}`;
+  const satelliteUrl = `https://www.google.com/maps/@?api=1&map_action=map&center=${v.lngLat.lat},${v.lngLat.lng}&zoom=19&basemap=satellite`;
 
   useEffect(() => {
     let cancelled = false;
@@ -158,6 +163,14 @@ export function VerdictCard({ verdict: v, origin, onClose, onSaveWaypoint, onSho
         </button>
         <a className="btn btn-ghost" href={directionsUrl} target="_blank" rel="noreferrer">
           Directions →
+        </a>
+      </div>
+      <div className="verdict-actions verdict-look">
+        <a className="btn btn-ghost" href={streetViewUrl} target="_blank" rel="noreferrer">
+          Street View
+        </a>
+        <a className="btn btn-ghost" href={satelliteUrl} target="_blank" rel="noreferrer">
+          Google satellite
         </a>
       </div>
       <a className="verdict-rules-link" href={v.rangerLink} target="_blank" rel="noreferrer">

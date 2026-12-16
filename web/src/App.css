@@ -1142,6 +1142,9 @@
 .verdict-actions .btn {
   flex: 1;
 }
+.verdict-actions.verdict-look {
+  margin-top: 10px;
+}
 
 /* ---------- Campground card ---------- */
 .camp-card {
