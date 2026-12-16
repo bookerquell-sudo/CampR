@@ -3,6 +3,7 @@ import { MANAGERS } from "../map/managers";
 import { MANAGER_RULES, caveatsFor, rangerLink } from "./rules";
 import { OWNERSHIP_ATTRIBUTION } from "../map/dataSources";
 import { bestSeason, type SeasonStatus } from "./season";
+import { CHECKED, findLocalRule, type LocalRule } from "./localRules";
 
 export type VerdictLevel = "green" | "yellow" | "red" | "unknown";
 
@@ -49,6 +50,8 @@ export interface Verdict {
   caveats: string[];
   /** Which dataset this verdict read, so the reader can go check its vintage. */
   sourceNote?: string;
+  /** CampR: the VA/NC district or state-land rule that decided this verdict, if any. */
+  localRule?: LocalRule;
   rangerLink: string;
   lngLat: { lng: number; lat: number };
 }
@@ -124,6 +127,12 @@ export function computeVerdict(input: VerdictInput): Verdict {
     };
   }
 
+  // CampR: VA/NC state land with a known rule (WMA, game land, state forest, state park).
+  if (manager === "STATE") {
+    const local = findLocalRule({ unitName, isStateLand: true });
+    if (local) return localVerdict(base, local, unit, local.level, `${local.name} — ${LEVEL_WORD[local.level]}`, []);
+  }
+
   // Restricted managers (State, Reclamation, Other)
   if (mr.allowed === "restricted") {
     return {
@@ -137,14 +146,32 @@ export function computeVerdict(input: VerdictInput): Verdict {
     };
   }
 
+  // CampR: VA/NC ranger district rules replace the generic federal ones.
+  const local =
+    manager === "USFS" ? findLocalRule({ district: nearestRoute?.district, forest: nearestRoute?.forest, unitName }) : null;
+  if (local && local.level !== "green") {
+    const routeNote =
+      nearestRoute && nearestRoute.distMeters <= NEAR_M
+        ? [`Nearest open route: "${routeLabel(nearestRoute)}", ~${metersToFeet(nearestRoute.distMeters)} ft away.`]
+        : [];
+    return localVerdict(base, local, unit, local.level, `${local.name} — ${LEVEL_WORD[local.level]}`, routeNote);
+  }
+  const corridorM = local?.maxFromRoadM ?? CORRIDOR_M;
+  const corridorFt = metersToFeet(corridorM);
+  const rules = local ? withPhone(local) : mr.rules;
+  const stayLimit = local ? local.stayLimit : mr.stayLimit;
+  const localExtras = local ? { localRule: local, rangerLink: local.source ?? base.rangerLink } : {};
+
   // BLM / USFS — the green/yellow corridor logic
-  const reasons: string[] = [`On ${info.fullName} land${unitName ? ` (${unitName})` : ""}, where dispersed camping is generally allowed.`];
+  const reasons: string[] = local
+    ? [`On ${info.fullName} land in ${local.name}. ${local.summary}`, ...closureLines(local)]
+    : [`On ${info.fullName} land${unitName ? ` (${unitName})` : ""}, where dispersed camping is generally allowed.`];
 
   // The corridor rule needs the route OPEN today, per vehicle class. A class
   // with no season sent counts as in season.
   // only BLM GTLF routes the BLM does not flag as seasonal arrive without
   // one. A flagged BLM route sends unknown; every MVUM route sends open, closed or unknown.
-  const inCorridor = nearestRoute !== null && nearestRoute.distMeters <= CORRIDOR_M;
+  const inCorridor = nearestRoute !== null && nearestRoute.distMeters <= corridorM;
   const passSeason = inCorridor && nearestRoute.openToPassenger ? (nearestRoute.passengerSeason ?? "open") : null;
   const hcSeason = inCorridor && nearestRoute.openToHighClearance ? (nearestRoute.highClearanceSeason ?? "open") : null;
   const season = bestSeason([passSeason, hcSeason]);
@@ -152,16 +179,17 @@ export function computeVerdict(input: VerdictInput): Verdict {
   if (inCorridor && season === "open") {
     const vClass = passSeason === "open" ? "all vehicles" : "high-clearance vehicles";
     reasons.push(
-      `~${metersToFeet(nearestRoute.distMeters)} ft from "${routeLabel(nearestRoute)}" (open to ${vClass}) — within the typical motorized dispersed-camping corridor.`,
+      `~${metersToFeet(nearestRoute.distMeters)} ft from "${routeLabel(nearestRoute)}" (open to ${vClass}) — within ${corridorFt} ft of an open road.`,
     );
     return {
       ...base,
+      ...localExtras,
       level: "green",
-      title: "Likely legal — motorized corridor",
+      title: "Likely OK — near an open road",
       subtitle: unit,
       reasons,
-      rules: mr.rules,
-      stayLimit: mr.stayLimit,
+      rules,
+      stayLimit,
     };
   }
 
@@ -178,27 +206,29 @@ export function computeVerdict(input: VerdictInput): Verdict {
     );
     return {
       ...base,
+      ...localExtras,
       level: "yellow",
       title: season === "closed" ? "Route closed for the season" : "Route may be closed for the season",
       subtitle: unit,
       reasons,
-      rules: mr.rules,
-      stayLimit: mr.stayLimit,
+      rules,
+      stayLimit,
     };
   }
 
   if (nearestRoute && nearestRoute.distMeters <= NEAR_M) {
     reasons.push(
-      `Nearest designated route "${routeLabel(nearestRoute)}" is ~${metersToFeet(nearestRoute.distMeters)} ft away — likely beyond the ~300 ft motorized corridor, or it may be non-motorized.`,
+      `Nearest designated route "${routeLabel(nearestRoute)}" is ~${metersToFeet(nearestRoute.distMeters)} ft away — likely beyond ${corridorFt} ft from the road, or it may be non-motorized.`,
     );
     return {
       ...base,
+      ...localExtras,
       level: "yellow",
       title: "Public land — verify the corridor",
       subtitle: unit,
       reasons,
-      rules: mr.rules,
-      stayLimit: mr.stayLimit,
+      rules,
+      stayLimit,
     };
   }
 
@@ -207,16 +237,49 @@ export function computeVerdict(input: VerdictInput): Verdict {
   );
   return {
     ...base,
+    ...localExtras,
     level: "yellow",
     title: "Public land — no route nearby",
     subtitle: unit,
     reasons,
-    rules: mr.rules,
-    stayLimit: mr.stayLimit,
+    rules,
+    stayLimit,
   };
 }
 
 function routeLabel(r: NearestRoute): string {
   if (r.name && r.routeId) return `${r.name} (${r.routeId})`;
   return r.name || r.routeId || (r.isTrail ? "trail" : "road");
+}
+
+const LEVEL_WORD = { green: "likely OK", yellow: "check first", red: "no free camping" } as const;
+
+function withPhone(r: LocalRule): string[] {
+  return r.phone ? [...r.rules, `Ranger district: ${r.phone}.`] : r.rules;
+}
+
+function closureLines(r: LocalRule): string[] {
+  return r.closures.map((c) => `Closure listed as of ${CHECKED}: ${c}`);
+}
+
+/** A verdict decided entirely by a VA/NC rule (yellow or red areas, or state land). */
+function localVerdict(
+  base: Omit<Verdict, "level" | "title" | "subtitle" | "reasons" | "rules">,
+  r: LocalRule,
+  unit: string,
+  level: VerdictLevel,
+  title: string,
+  extraReasons: string[],
+): Verdict {
+  return {
+    ...base,
+    localRule: r,
+    rangerLink: r.source ?? base.rangerLink,
+    level,
+    title,
+    subtitle: unit,
+    reasons: [r.summary, ...extraReasons, ...closureLines(r)],
+    rules: withPhone(r),
+    stayLimit: r.stayLimit,
+  };
 }
