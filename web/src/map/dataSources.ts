@@ -56,6 +56,21 @@ export const ARCGIS_SOURCES: ArcGISLayerSource[] = [
     attribution: "BLM National Surface Management Agency",
   },
   {
+    // CampR: the BLM layer has no state land in VA/NC, so wildlife management
+    // areas, game lands, state forests and state parks come from PAD-US 4.1.
+    // Fee-owned land managed by the state wildlife, parks, conservation or
+    // natural resources agencies only; NGO, local and easement land is left out.
+    id: "padus-va-nc-state",
+    key: "ownership",
+    targetSource: SRC.ownership,
+    serviceUrl: "https://services.arcgis.com/v01gqwM5QqNysAAi/ArcGIS/rest/services/Manager_Name_PADUS/FeatureServer/0",
+    outFields: ["OBJECTID", "Mang_Type", "Mang_Name", "Unit_Nm", "Des_Tp", "State_Nm"],
+    where: "State_Nm IN ('VA','NC') AND FeatClass='Fee' AND Mang_Type='STAT' AND Mang_Name IN ('SFW','SDC','SDNR','SPR')",
+    minZoom: 9,
+    geometry: "polygon",
+    attribution: "USGS PAD-US 4.1 (state land, VA/NC)",
+  },
+  {
     id: "usfs-wilderness",
     key: "wilderness",
     targetSource: SRC.wilderness,

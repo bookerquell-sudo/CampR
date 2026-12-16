@@ -207,9 +207,13 @@ function normalizeFeature(key: LayerKey, cfg: ArcGISLayerSource, f: Feature) {
   const p = (f.properties ??= {});
 
   if (key === "ownership") {
-    const mgr = normalizeManager(p[OWNERSHIP_AGENCY_FIELD]) as Manager;
+    // PAD-US rows carry Mang_Type/Unit_Nm instead of the BLM SMA fields.
+    const isPadus = p.Mang_Type != null;
+    const mgr = (isPadus ? (p.Mang_Type === "STAT" ? "STATE" : normalizeManager(p.Mang_Name)) : normalizeManager(p[OWNERSHIP_AGENCY_FIELD])) as Manager;
     p.manager = mgr;
-    p.unit = p[OWNERSHIP_UNIT_FIELD] ?? null;
+    p.unit = (isPadus ? p.Unit_Nm : p[OWNERSHIP_UNIT_FIELD]) ?? null;
+    // Two sources feed this layer, and their OBJECTIDs overlap: keep them apart in dedupeFeatures.
+    p.sourceId = cfg.id;
     p.mgrLabel = MANAGERS[mgr].label;
     return;
   }
